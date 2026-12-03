@@ -1,0 +1,915 @@
+/* ==========================================================================
+   Workstation shell — command centre
+   76px two-tier desktop bar, full-bleed GIS stage with floating glass panels,
+   vertical tool dock and a 32px monospace telemetry bar. Mobile uses one
+   compact header row and a bottom workflow bar.
+   Imported at the top of design.css.
+   ========================================================================== */
+
+:root {
+  /* Desktop header: 36px title/menu + 40px workflow ribbon. */
+  --cmdtier-title-h: 36px;
+  --cmdtier-ribbon-h: 40px;
+  --cmdhead-h: 76px;   /* 36 + 40 */
+  --dock-w: 38px;
+  --rail-w: 250px;
+  --inspector-w: 280px;
+  --status-h: 32px;
+
+  /* Desktop engineering software geometry, used by the shells and the GIS workstation. */
+  --ui-row-h: 28px;
+  --ui-icon-btn: 30px;
+  --ui-menu-min-w: 210px;
+  --ui-menu-radius: 4px;
+}
+
+.app-shell--command { min-height: 100vh; background: var(--canvas); }
+.app-shell--command .app-main { max-width: none; margin: 0; padding: 0; padding-top: var(--cmdhead-h); }
+.app-shell--command .app-main:not(.app-main--gis) {
+  max-width: 1580px; margin: 0 auto; padding: calc(var(--cmdhead-h) + 24px) 32px 64px;
+}
+.app-shell--command .app-main--gis { height: 100vh; padding-top: var(--cmdhead-h); overflow: hidden; }
+.app-shell--command .mobile-bottom { display: none; }
+
+/* ------------------------------------------------------------- command bar */
+
+.cmdbar {
+  /* Its own stacking layer, above every canvas, glass panel and map control, so an open menu
+     is never clipped by or painted under the search field and toolbar it overlaps. */
+  position: fixed; inset: 0 0 auto 0; z-index: 400;
+  display: flex; flex-direction: column; padding: 0;
+  background:
+    radial-gradient(600px 120px at 0% 0%, rgb(var(--accent-rgb) / 0.16), transparent 70%),
+    var(--chrome);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--chrome-ink); font-family: var(--font-sans);
+}
+
+.cmdbar-tier { display: flex; align-items: center; min-width: 0; }
+.cmdbar-tier--title {
+  height: var(--cmdtier-title-h); gap: 8px; padding: 0 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.cmdbar-tier--ribbon {
+  height: var(--cmdtier-ribbon-h); gap: 10px; padding: 0 8px;
+  background: var(--chrome-2); border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.cmd-ribbon-actions { margin-left: auto; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.cmd-ribbon-actions::-webkit-scrollbar { display: none; }
+.cmd-ribbon-btn {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px;
+  border-radius: 5px; border: 1px solid transparent; background: transparent;
+  color: var(--chrome-ink-2); font-family: var(--font-sans); font-size: var(--text-nav); font-weight: var(--weight-nav);
+  white-space: nowrap; cursor: pointer;
+}
+.cmd-ribbon-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.1); }
+.cmd-ribbon-btn svg { flex: 0 0 auto; }
+.cmdbar-left, .cmdbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.language-switcher { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 6px; border: 1px solid rgba(255,255,255,.1); border-radius: 6px; color: var(--chrome-ink-3); font-size: 9px; }
+.language-switcher select { max-width: 42px; min-height: 28px; padding: 0 2px; border: 0; outline: 0; background: transparent; color: var(--chrome-ink); font: inherit; }
+.language-switcher option { color: var(--ink); }
+.cmdbar-center { flex: 1; display: flex; justify-content: center; min-width: 0; }
+
+.cmdbar-brand { display: flex; align-items: center; gap: 7px; background: none; border: 0; padding: 0 2px; cursor: pointer; color: inherit; }
+.cmdbar-mark {
+  width: 24px; height: 24px; border-radius: 7px; background: var(--chrome-3);
+  border: 1px solid rgba(255, 255, 255, 0.12); display: grid; place-items: center; overflow: hidden;
+}
+.cmdbar-mark img { width: 20px; height: 20px; object-fit: contain; }
+.cmdbar-word { font-family: var(--font-display); font-size: var(--text-ui); font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+.cmdbar-word span { color: var(--copper-bright); }
+
+.cmd-modules { position: relative; }
+.cmd-modules-btn {
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04);
+  color: var(--chrome-ink-2); cursor: pointer;
+}
+.cmd-modules-btn:hover, .cmd-modules-btn.open { background: rgb(var(--accent-rgb) / 0.14); border-color: rgb(var(--accent-rgb) / 0.45); color: var(--copper-strong); }
+.cmd-modules-menu { top: calc(100% + 8px); left: 0; max-height: min(70vh, 520px); overflow-y: auto; }
+
+.cmd-project {
+  display: flex; align-items: center; gap: 6px; padding: 0 6px 0 8px; height: 28px;
+  border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04);
+}
+.cmd-project-label {
+  display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-micro);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--chrome-ink-3); white-space: nowrap;
+}
+.cmd-project select {
+  background: transparent; border: 0; color: var(--chrome-ink); font-size: var(--text-nav);
+  font-family: var(--font-sans); max-width: 168px; outline: none; padding: 0 2px;
+}
+.cmd-project select option { color: var(--ink); }
+
+.cmd-breadcrumb {
+  display: flex; align-items: center; gap: 6px; font-size: var(--text-nav); color: var(--chrome-ink-3);
+  white-space: nowrap; overflow: hidden; padding-left: 2px;
+}
+.cmd-crumb-parent { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.cmd-crumb-sep { color: var(--chrome-ink-3); }
+.cmd-breadcrumb strong { color: var(--chrome-ink); font-weight: 600; }
+
+.cmd-tabs {
+  display: flex; gap: 2px; padding: 2px; border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.07);
+  white-space: nowrap; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto;
+}
+
+html[data-language='am'],
+html[data-language='or'] { font-family: 'Noto Sans Ethiopic', var(--font-sans), sans-serif; line-height: 1.55; }
+html[data-language='am'] button,
+html[data-language='or'] button { min-height: 32px; }
+.cmd-tabs::-webkit-scrollbar { display: none; }
+.cmd-tab {
+  border: 0; background: transparent; color: var(--chrome-ink-3); font-size: var(--text-nav); font-weight: var(--weight-nav);
+  height: 24px; padding: 0 11px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+}
+.cmd-tab:hover { color: var(--chrome-ink); background: rgba(255, 255, 255, 0.06); }
+.cmd-tab.active { background: var(--copper-soft); color: var(--copper-strong); box-shadow: inset 0 -2px 0 var(--copper); }
+
+.cmdbar-right { margin-left: auto; }
+.cmd-icon {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px;
+  border-radius: 7px; border: 1px solid transparent; background: transparent;
+  color: var(--chrome-ink-2); cursor: pointer; font-size: var(--text-nav);
+}
+.cmd-icon:hover, .cmd-icon.open { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.cmd-icon kbd {
+  font-family: var(--font-mono); font-size: var(--text-micro); color: var(--chrome-ink-3);
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 1px 4px;
+}
+.cmd-role {
+  font-size: var(--text-micro); font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--chrome-ink-2); background: rgba(255, 255, 255, 0.05); white-space: nowrap;
+}
+.cmd-role.role-admin { color: var(--copper-strong); border-color: rgb(var(--accent-rgb) / 0.45); background: var(--copper-soft); }
+.cmd-role.role-analyst { color: var(--signal-strong); border-color: rgba(22, 122, 91, 0.4); background: var(--signal-soft); }
+.cmd-avatar {
+  width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(160deg, var(--navy-500), var(--navy-700)); color: #ffffff;
+  font-size: var(--text-micro); font-weight: 600; cursor: pointer;
+}
+.cmd-popover-wrap { position: relative; }
+
+/* ------------------------------------------------------------------ menus */
+
+.cmd-menubar {
+  display: flex; align-items: center; gap: 1px; margin-left: 6px;
+  /* No scroll container here: any overflow other than visible would clip the dropdowns that
+     hang below the bar. The row shrinks and the triggers tighten instead. */
+  flex: 1 1 auto; min-width: 0; overflow: visible;
+}
+@media (max-width: 1050px) {
+  .cmd-menu-trigger { font-size: var(--text-nav); padding: 5px 7px; }
+}
+/* On a narrow window the menu row stops before the account controls. Reports and Team live in
+   the ribbon and the profile menu too, so hiding those two triggers loses no action. */
+@media (max-width: 960px) {
+  .cmd-menu-root:nth-child(6),
+  .cmd-menu-root:nth-child(7) { display: none; }
+}
+.cmdbar-right { flex: 0 0 auto; }
+/* The brand, project selector and account controls keep their space; the menu row scrolls. */
+.cmdbar-brand, .cmd-project, .cmd-modules { flex: 0 0 auto; }
+
+/* Below ~1180px the ribbon actions become icon-only, the way AutoCAD Web collapses its panel
+   labels, so the mode switcher and every action stay on one 40px line. */
+@media (max-width: 1180px) {
+  .cmd-ribbon-btn span { display: none; }
+  .cmd-ribbon-btn { padding: 0 7px; }
+}
+@media (max-width: 760px) {
+  .cmd-project { display: none; }
+}
+@media (max-width: 980px) {
+  .cmdbar-center { display: none; }
+}
+.cmd-menubar::-webkit-scrollbar { display: none; }
+/* With no projects there is nothing to choose, so the picker becomes the way to make one. */
+.cmd-project-empty {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+  border-radius: 6px; border: 1px dashed rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.04); color: var(--chrome-ink-2);
+  font-family: var(--font-sans); font-size: var(--text-nav); cursor: pointer; white-space: nowrap;
+}
+.cmd-project-empty:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+.cmd-menu-root { position: relative; }
+.cmd-menu-trigger {
+  border: 0; background: transparent; color: var(--chrome-ink-3); font-size: var(--text-nav); font-weight: var(--weight-nav);
+  padding: 6px 10px; border-radius: 4px; cursor: pointer; font-family: var(--font-sans);
+  white-space: nowrap;
+}
+.cmd-menu-trigger:hover, .cmd-menu-trigger.open { background: rgba(255, 255, 255, 0.09); color: #fff; }
+
+.cmd-menu {
+  /* In the command bar's layer (400), above every WebGL canvas, glass dock and dialog. */
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 420; min-width: var(--ui-menu-min-w);
+  padding: 4px; border-radius: var(--ui-menu-radius); background: var(--surface-2);
+  border: 1px solid var(--line-strong); color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+.cmd-menubar-menu {
+  top: calc(100% + 3px);
+  /* A long menu scrolls inside the viewport instead of running into the map chrome. */
+  max-height: calc(100vh - var(--cmdhead-h) - 12px); overflow-y: auto;
+}
+.cmd-basemap-menu { right: 0; left: auto; min-width: 200px; }
+.cmd-profile-menu { right: 0; left: auto; min-width: 210px; top: calc(100% + 8px); }
+.cmd-menu-row { position: relative; }
+.cmd-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 9px;
+  border: 0; border-radius: 3px; background: transparent; color: var(--ink);
+  font-size: var(--text-nav); font-family: var(--font-sans); text-align: left; cursor: pointer;
+  white-space: nowrap;
+}
+.cmd-menu-item > svg { flex: 0 0 14px; }
+.cmd-menu-item:hover { background: var(--copper-soft); }
+.cmd-menu-item[data-active='true'] { background: var(--surface-3); font-weight: 600; }
+.cmd-menu-item.danger { color: var(--danger); }
+.cmd-menu-item.danger:hover { background: var(--danger-soft); }
+.cmd-menu-item kbd {
+  margin-left: auto; font-family: var(--font-mono); font-size: var(--text-micro); color: var(--ink-3);
+  border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px;
+}
+.cmd-menu-caret { margin-left: auto; color: var(--ink-3); }
+.cmd-menu-divider { height: 1px; margin: 5px 4px; background: var(--line); }
+.cmd-menu-section {
+  padding: 6px 9px 4px; font-size: var(--text-micro); letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.cmd-menu-current { margin-left: auto; font-size: var(--text-micro); color: var(--signal); }
+.cmd-menu-dot { width: 14px; height: 1px; background: var(--line-strong); }
+.cmd-submenu {
+  position: absolute; left: calc(100% + 3px); top: -4px; min-width: var(--ui-menu-min-w); padding: 4px;
+  border-radius: var(--ui-menu-radius); background: var(--surface-2); border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-md); z-index: 430;
+}
+/* A submenu opened near the right edge flips inward instead of running off-screen. */
+.cmd-submenu.flip { left: auto; right: calc(100% + 3px); }
+.cmd-profile-head {
+  padding: 8px 10px 7px; border-bottom: 1px solid var(--line); margin-bottom: 4px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.cmd-profile-head strong { font-size: var(--text-ui); }
+.cmd-profile-head small { font-size: var(--text-micro); color: var(--ink-3); }
+
+/* -------------------------------------------------------------- GIS studio */
+
+.gis-studio {
+  position: relative; height: calc(100vh - var(--cmdhead-h)); display: flex;
+  flex-direction: column; overflow: hidden; background: var(--chrome-deep); font-family: var(--font-sans);
+}
+/* View actions float in the canvas: the toolbar strip that used to hold them is gone. */
+.map-hud {
+  position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 27;
+  display: flex; align-items: center; gap: 2px; padding: 3px;
+  border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgb(var(--navy-rgb) / 0.82);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+.map-hud-btn {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: 6px; background: transparent;
+  color: var(--chrome-ink-2); font-family: var(--font-sans); font-size: var(--text-nav); cursor: pointer; white-space: nowrap;
+}
+.map-hud-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.map-hud-btn:disabled { opacity: 0.6; cursor: default; }
+.map-hud-btn.active { border-color: rgb(var(--accent-rgb) / 0.55); background: rgb(var(--accent-rgb) / 0.18); color: var(--copper-soft); }
+
+/* The map is alive but empty without a project: say so on the canvas, not in a corner. */
+.gis-noproject {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 26;
+  width: min(340px, calc(100% - 80px)); padding: 18px 20px; border-radius: 12px;
+  text-align: center; color: var(--chrome-ink);
+}
+.gis-noproject h3 { margin: 8px 0 6px; font-size: var(--text-heading); color: var(--chrome-ink); }
+.gis-noproject p { margin: 0 0 12px; font-size: var(--text-data); line-height: 1.6; color: var(--chrome-ink-2); }
+.gis-noproject-action {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px;
+  border-radius: 7px; border: 1px solid rgb(var(--accent-rgb) / 0.55);
+  background: rgb(var(--accent-rgb) / 0.22); color: var(--cerulean-100); font-size: var(--text-nav); cursor: pointer;
+}
+.gis-noproject-action:hover { background: rgb(var(--accent-rgb) / 0.34); }
+
+html[data-gis-theme='light'] .gis-noproject { background: rgba(255, 255, 255, 0.97); border-color: var(--line-strong); color: var(--ink); }
+html[data-gis-theme='light'] .gis-noproject h3 { color: var(--ink); }
+html[data-gis-theme='light'] .gis-noproject p { color: var(--ink-2); }
+html[data-gis-theme='light'] .gis-noproject-action { background: var(--cerulean-700); border-color: var(--cerulean-700); color: #fff; }
+html[data-gis-theme='light'] .gis-noproject-action:hover { background: var(--navy-600); }
+
+/* Drawer handles. The panels translate off-canvas, so the way back has to stay on the map. */
+.drawer-tab {
+  position: absolute; z-index: 27; display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 10px; border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgb(var(--navy-rgb) / 0.82);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: var(--chrome-ink-2); font-family: var(--font-sans); font-size: var(--text-nav); cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+}
+.drawer-tab:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.drawer-tab.left { left: 12px; bottom: 84px; }
+.drawer-tab.right { right: 12px; bottom: 84px; }
+
+html[data-gis-theme='light'] .map-hud,
+html[data-gis-theme='light'] .drawer-tab {
+  background: rgba(255, 255, 255, 0.94); border-color: var(--line-strong);
+  box-shadow: 0 10px 24px rgba(10, 42, 64, 0.14);
+}
+html[data-gis-theme='light'] .map-hud-btn,
+html[data-gis-theme='light'] .drawer-tab { color: var(--ink-2); }
+html[data-gis-theme='light'] .map-hud-btn:hover,
+html[data-gis-theme='light'] .drawer-tab:hover { background: var(--surface-3); color: var(--ink); }
+html[data-gis-theme='light'] .map-hud-btn.active {
+  border-color: rgb(var(--accent-rgb) / 0.4); background: rgb(var(--accent-rgb) / 0.1); color: var(--cerulean-700);
+}
+
+@media (max-width: 900px) {
+  .map-hud { left: auto; right: 10px; transform: none; }
+  .drawer-tab.left { left: 8px; bottom: 76px; }
+  .drawer-tab.right { right: 8px; bottom: 76px; }
+}
+
+.gis-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.gis-map-column { position: absolute; inset: 0; }
+.gis-map-column .map-shell { position: absolute; inset: 0; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.gis-map-column .maplibregl-map { width: 100%; height: 100%; }
+.gis-studio .map-inspector { display: none; }
+
+/* Glass */
+
+.gis-glass {
+  background: rgb(var(--navy-rgb) / 0.72);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+  color: var(--chrome-ink);
+}
+.gis-rail.gis-glass {
+  position: absolute; left: calc(var(--dock-w) + 12px); top: 10px; bottom: 12px;
+  width: var(--rail-w); z-index: 22; overflow-y: auto; overscroll-behavior: contain;
+  padding: 10px; border-radius: 10px; display: flex; flex-direction: column; gap: 9px;
+  transition: transform 200ms var(--ease), opacity 160ms linear;
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+
+  /* Re-map the light design tokens so existing inline-styled cards follow the glass. */
+  --surface: rgba(255, 255, 255, 0.055);
+  --surface-2: rgba(255, 255, 255, 0.04);
+  --surface-3: rgba(255, 255, 255, 0.09);
+  --surface-raised: rgba(255, 255, 255, 0.07);
+  --ink: var(--chrome-ink); --ink-2: var(--chrome-ink-2); --ink-3: var(--chrome-ink-3); --muted: var(--chrome-ink-3);
+  --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.17);
+  --copper: var(--cerulean-400); --copper-soft: rgb(var(--accent-rgb) / 0.18); --copper-strong: var(--cerulean-100);
+  --danger: var(--chrome-danger); --danger-soft: rgb(168 63 55 / 0.26); --signal: var(--chrome-success);
+  --shadow-xs: none; --shadow-sm: none;
+}
+.gis-rail.gis-glass.collapsed { transform: translateX(calc(-100% - 20px)); opacity: 0; pointer-events: none; }
+.gis-rail.gis-glass::-webkit-scrollbar { width: 6px; }
+.gis-rail.gis-glass::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
+.gis-rail.gis-glass h3 { color: var(--chrome-ink); font-size: var(--text-panel); }
+.gis-rail.gis-glass input, .gis-rail.gis-glass select, .gis-rail.gis-glass textarea {
+  background: rgba(0, 0, 0, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--chrome-ink) !important;
+}
+.gis-rail.gis-glass select option { color: var(--ink); }
+.gis-rail.gis-glass button:not(.rail-toggle) { border-color: rgba(255, 255, 255, 0.14); color: var(--chrome-ink-2); }
+.gis-rail.gis-glass table { color: var(--chrome-ink-2); }
+.gis-rail.gis-glass code { color: var(--gold-400); }
+
+.rail-toggle {
+  position: absolute; top: 8px; right: 8px; z-index: 3; width: 20px; height: 20px;
+  display: grid; place-items: center; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.3); color: var(--chrome-ink-2); cursor: pointer;
+}
+.rail-toggle.right { left: 8px; right: auto; }
+
+.gis-inspector.gis-glass {
+  position: absolute; right: 12px; top: 10px; bottom: 12px; width: var(--inspector-w);
+  z-index: 23; overflow-y: auto; border-radius: 10px; padding: 12px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: transform 200ms var(--ease), opacity 160ms linear;
+  --copper: var(--cerulean-400);
+}
+.gis-inspector.gis-glass.collapsed { transform: translateX(calc(100% + 20px)); opacity: 0; pointer-events: none; }
+
+.inspector-section { display: flex; flex-direction: column; gap: 8px; }
+.inspector-section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 7px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.inspector-section-head strong {
+  display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-micro);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--chrome-ink-2);
+}
+.inspector-kind { font-size: var(--text-micro); letter-spacing: 0.1em; text-transform: uppercase; color: var(--chrome-ink-3); }
+.inspector-table { width: 100%; border-collapse: collapse; font-size: var(--text-data); font-variant-numeric: tabular-nums; }
+.inspector-table td { padding: 4px 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: top; }
+.inspector-table td:first-child { color: var(--chrome-ink-3); width: 40%; }
+.inspector-table td:last-child { color: var(--chrome-ink); }
+.inspector-empty { font-size: var(--text-data); color: var(--chrome-ink-3); line-height: 1.5; margin: 0; }
+.gis-inspector select, .gis-inspector input {
+  background: rgba(0, 0, 0, 0.3) !important; border: 1px solid rgba(255, 255, 255, 0.14) !important; color: var(--chrome-ink) !important;
+}
+.gis-inspector select option { color: var(--ink); }
+
+/* Keep MapLibre controls clear of the inspector. */
+.gis-stage:has(.gis-inspector:not(.collapsed)) .maplibregl-ctrl-top-right { right: calc(var(--inspector-w) + 16px); }
+.gis-studio .maplibregl-ctrl-top-right { transition: right 180ms var(--ease); }
+.gis-studio .maplibregl-ctrl-group { background: rgb(var(--navy-rgb) / 0.86); border: 1px solid rgba(255, 255, 255, 0.12); }
+.gis-studio .maplibregl-ctrl-group button + button { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.gis-studio .maplibregl-ctrl-group button span { filter: invert(0.92); }
+.gis-studio .maplibregl-ctrl-scale { background: rgb(var(--navy-rgb) / 0.7); color: var(--chrome-ink-2); border-color: rgba(255, 255, 255, 0.4); }
+.gis-studio .maplibregl-ctrl-attrib { background: rgb(var(--navy-rgb) / 0.72) !important; }
+.gis-studio .maplibregl-ctrl-attrib a { color: var(--chrome-ink-3); }
+
+/* Toasts */
+.gis-toasts {
+  position: absolute; top: 54px; left: 50%; transform: translateX(-50%); z-index: 32;
+  display: flex; flex-direction: column; gap: 6px; max-width: min(560px, 60vw);
+}
+.gis-toast {
+  display: flex; align-items: flex-start; gap: 7px; padding: 7px 10px; border-radius: 7px;
+  font-size: var(--text-data); line-height: 1.45; color: var(--chrome-ink); background: rgb(var(--navy-rgb) / 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.gis-toast.error { border-color: rgba(239, 68, 68, 0.45); color: var(--chrome-danger); }
+.gis-toast span { flex: 1; }
+.gis-toast button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; opacity: 0.7; }
+
+/* Map toolbar (search + badges) */
+.gis-studio .map-top {
+  /* The extra 52px keeps the search row and the EPSG badge clear of MapLibre's
+     zoom/navigation control, which is anchored to the same top-right corner.
+     Without it the two overlap as soon as the window narrows. */
+  top: 10px; left: calc(var(--rail-w) + var(--dock-w) + 34px);
+  right: calc(var(--inspector-w) + 28px + 52px);
+  transition: left 200ms var(--ease), right 200ms var(--ease); z-index: 12;
+}
+.gis-studio .map-search {
+  background: rgb(var(--navy-rgb) / 0.78); border-color: rgba(255, 255, 255, 0.12);
+  color: var(--chrome-ink-2); backdrop-filter: blur(10px);
+  /* The row is only as wide as the gap between the rail and the inspector. Let the
+     search box give way when that gap is narrow, otherwise the badges are pushed
+     out of the row and land on the zoom control. */
+  flex: 1 1 auto; min-width: 0; width: auto; max-width: min(300px, 100%);
+}
+.gis-studio .map-search input { color: var(--chrome-ink); }
+.gis-studio .map-search input::placeholder { color: var(--chrome-ink-3); }
+.gis-studio .map-badge {
+  background: rgb(var(--navy-rgb) / 0.78); border-color: rgba(255, 255, 255, 0.12); color: var(--chrome-ink-2);
+  flex: 0 0 auto;
+}
+.gis-studio .map-search-results { background: rgb(var(--navy-rgb) / 0.96); border-color: rgba(255, 255, 255, 0.14); color: var(--chrome-ink); }
+.gis-studio .map-search-result { color: var(--chrome-ink-2); }
+.gis-studio .map-search-result span { color: var(--chrome-ink-3); }
+.gis-studio .map-geolocate { background: rgb(var(--navy-rgb) / 0.82); border-color: rgba(255, 255, 255, 0.14); color: var(--chrome-ink); }
+.gis-stage:has(.gis-rail.collapsed) .map-top { left: calc(var(--dock-w) + 24px); }
+
+/* --------------------------------------------------------------- tool dock */
+.tool-dock {
+  position: absolute; left: 12px; top: 50px; z-index: 28; width: var(--dock-w); padding: 4px;
+  display: flex; flex-direction: column; gap: 2px; border-radius: 9px;
+  background: rgb(var(--navy-rgb) / 0.82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+}
+.tool-btn {
+  position: relative; width: var(--ui-icon-btn); height: var(--ui-icon-btn); display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--chrome-ink-3); cursor: pointer;
+}
+.tool-btn:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.tool-btn.active { background: rgb(var(--accent-rgb) / 0.26); border-color: rgb(var(--accent-rgb) / 0.6); color: var(--cerulean-100); }
+.tool-dock-divider { height: 1px; margin: 3px 4px; background: rgba(255, 255, 255, 0.14); flex: 0 0 auto; }
+
+.tool-tip {
+  position: absolute; left: calc(100% + 9px); top: 50%; transform: translateY(-50%);
+  display: none; flex-direction: column; gap: 2px; width: 210px; padding: 7px 9px;
+  font-size: var(--text-nav); line-height: 1.4;
+  border-radius: var(--radius-sm); background: #ffffff; color: var(--ink); border: 1px solid var(--line);
+  box-shadow: 0 12px 28px rgba(10, 14, 12, 0.28); pointer-events: none; z-index: 40;
+}
+.tool-btn:hover .tool-tip { display: flex; }
+.tool-tip strong { font-size: var(--text-data); }
+.tool-tip small { font-size: var(--text-micro); color: var(--ink-3); line-height: 1.4; }
+.tool-tip kbd {
+  align-self: flex-start; font-family: var(--font-mono); font-size: var(--text-micro);
+  border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--ink-3);
+}
+
+/* -------------------------------------------------------- contextual toolbar */
+.map-subbar {
+  position: absolute; top: 46px; left: calc(var(--dock-w) + 20px); right: calc(var(--inspector-w) + 24px);
+  z-index: 24; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px;
+  border-radius: 9px; background: rgb(var(--navy-rgb) / 0.84);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  color: var(--chrome-ink-2); font-size: var(--text-nav); overflow: hidden; transition: right 200ms var(--ease);
+}
+.subbar-tool { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--gold-400); white-space: nowrap; }
+.subbar-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.14); flex: none; }
+.subbar-seg { display: flex; gap: 1px; padding: 2px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); }
+.subbar-seg button {
+  border: 0; background: transparent; color: var(--chrome-ink-3); font-size: var(--text-data); padding: 3px 9px;
+  border-radius: 4px; cursor: pointer; white-space: nowrap;
+}
+.subbar-seg button.active { background: var(--copper-soft); color: var(--copper-strong); font-weight: 600; }
+.subbar-check { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-data); color: var(--chrome-ink-3); white-space: nowrap; }
+.subbar-check input { accent-color: var(--copper); }
+.subbar-field { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-data); color: var(--chrome-ink-3); white-space: nowrap; }
+.subbar-field select {
+  background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.14); color: var(--chrome-ink);
+  font-size: var(--text-data); border-radius: 5px; padding: 2px 4px;
+}
+.subbar-field select option { color: var(--ink); }
+.subbar-readout { font-family: var(--font-mono); font-size: var(--text-data); color: var(--cerulean-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.subbar-spacer { flex: 1; }
+.subbar-action {
+  border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: var(--chrome-ink-2);
+  font-size: var(--text-data); padding: 3px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;
+}
+.subbar-action:hover { background: rgba(255, 255, 255, 0.12); }
+.subbar-action.primary { background: var(--copper); border-color: var(--copper); color: #ffffff; font-weight: 600; }
+.subbar-hint { font-size: var(--text-micro); color: var(--chrome-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------------------------------------------------------------- telemetry */
+.telemetry {
+  flex: none; height: var(--status-h); display: flex; align-items: center; gap: 13px; padding: 0 10px;
+  background: var(--chrome-2); border-top: 1px solid rgba(255, 255, 255, 0.08); color: var(--chrome-ink-3);
+  font-family: var(--font-mono); font-size: var(--text-data); font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; z-index: 27;
+}
+.tel-basemap.is-fallback { color: var(--gold-400); }
+.tel-basemap.is-fallback .tel-key { color: var(--gold-400); }
+.tel-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tel-key { color: var(--chrome-ink-3); font-size: var(--text-micro); letter-spacing: 0.09em; }
+.tel-brand { color: var(--chrome-ink-2); font-family: var(--font-sans); font-size: var(--text-data); max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+.tel-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--chrome-success); box-shadow: 0 0 6px rgba(63, 191, 143, 0.7); }
+.tel-spacer { flex: 1; }
+.tel-theme { color: var(--chrome-ink-3); }
+.tel-badge {
+  padding: 2px 7px; border-radius: 4px; border: 1px solid rgb(var(--accent-rgb) / 0.45);
+  color: var(--cerulean-100); background: rgb(var(--accent-rgb) / 0.18); font-size: var(--text-micro);
+}
+
+/* ----------------------------------------------------------- floating panels */
+.gis-float {
+  position: absolute; left: calc(var(--dock-w) + 20px); bottom: 40px; z-index: 31; width: 344px;
+  max-height: calc(100% - 120px); display: flex; flex-direction: column; border-radius: 11px;
+  overflow: hidden; color: var(--chrome-ink); background: rgb(var(--navy-rgb) / 0.92);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 22px 52px rgba(0, 0, 0, 0.5);
+  --surface: rgba(255, 255, 255, 0.06); --surface-2: rgba(255, 255, 255, 0.04);
+  --surface-3: rgba(255, 255, 255, 0.1); --ink: var(--chrome-ink); --ink-2: var(--chrome-ink-2); --ink-3: var(--chrome-ink-3);
+  --line: rgba(255, 255, 255, 0.12); --line-strong: rgba(255, 255, 255, 0.18);
+  --danger: var(--chrome-danger); --signal: var(--chrome-success); --copper: var(--cerulean-400);
+  --copper-soft: rgb(var(--accent-rgb) / 0.2); --copper-strong: var(--cerulean-100); --danger-soft: rgb(168 63 55 / 0.24);
+}
+.float-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  padding: 10px 12px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.float-head strong { font-size: var(--text-panel); display: block; }
+.float-head small { font-size: var(--text-micro); color: var(--chrome-ink-3); }
+.float-body { padding: 10px 12px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+.float-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-data); color: var(--chrome-ink-3); }
+.float-field.inline { flex-direction: row; align-items: center; gap: 6px; }
+.float-field.inline input { width: 74px; }
+.float-field em { font-style: normal; color: var(--chrome-ink-3); }
+.float-field select, .float-field input {
+  width: 100%; background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px; color: var(--chrome-ink); font-size: var(--text-ui); padding: 6px 7px; outline: none;
+}
+.float-field select option { color: var(--ink); }
+.float-seg { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: rgba(255, 255, 255, 0.07); }
+.float-seg button {
+  flex: 1; border: 0; background: transparent; color: var(--chrome-ink-3); font-size: var(--text-data);
+  padding: 5px 6px; border-radius: 5px; cursor: pointer;
+}
+.float-seg button.active { background: var(--copper-soft); color: var(--copper-strong); font-weight: 600; }
+.float-seg.small button { font-size: var(--text-data); padding: 4px 5px; }
+.float-run { width: 100%; justify-content: center; }
+.float-error {
+  font-size: var(--text-data); color: var(--chrome-danger); background: rgba(168, 63, 55, 0.3);
+  border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; padding: 6px 8px;
+}
+.float-note { font-size: var(--text-micro); color: var(--chrome-ink-3); line-height: 1.5; margin: 0; }
+
+.poly-state {
+  display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.2); font-size: var(--text-data); color: var(--chrome-ink-3);
+}
+.poly-state.ready { border-style: solid; border-color: rgba(63, 191, 143, 0.4); color: var(--chrome-success); }
+.poly-state span { flex: 1; }
+.link-btn { border: 0; background: none; color: var(--gold-400); font-size: var(--text-data); cursor: pointer; padding: 0; text-decoration: underline; }
+
+.cutfill-result { display: flex; flex-direction: column; gap: 9px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 10px; }
+.balance-bar { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
+.balance-cut { background: linear-gradient(90deg, var(--amber), var(--chrome-danger)); }
+.balance-fill { background: linear-gradient(90deg, var(--cerulean-500), var(--sky)); }
+.balance-legend { display: flex; gap: 12px; font-size: var(--text-data); color: var(--chrome-ink-3); }
+.balance-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.balance-legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.balance-legend .cut i { background: var(--chrome-danger); }
+.balance-legend .fill i { background: var(--cerulean-500); }
+.net-row {
+  display: flex; justify-content: space-between; align-items: baseline; font-size: var(--text-data);
+  padding: 6px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.05);
+}
+.net-row strong { font-size: var(--text-ui); font-variant-numeric: tabular-nums; }
+.net-row.spoil strong { color: var(--gold-400); }
+.net-row.borrow strong { color: var(--cerulean-400); }
+.cutfill-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 0; }
+.cutfill-stats div { display: flex; justify-content: space-between; gap: 6px; font-size: var(--text-data); }
+.cutfill-stats dt { color: var(--chrome-ink-3); }
+.cutfill-stats dd { margin: 0; color: var(--chrome-ink); font-family: var(--font-mono); }
+
+.clash-panel { display: flex; flex-direction: column; gap: 8px; }
+.clash-summary {
+  display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 6px;
+  font-size: var(--text-data); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.clash-summary.warn { color: var(--chrome-danger); border-color: rgba(239, 68, 68, 0.4); background: rgba(168, 63, 55, 0.22); }
+.clash-summary.clear { color: var(--chrome-success); border-color: rgba(63, 191, 143, 0.35); }
+.clash-results { display: flex; flex-direction: column; gap: 6px; }
+.clash-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-height: 260px; overflow-y: auto; }
+.clash-list button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 7px;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--chrome-ink-2);
+  text-align: left; cursor: pointer;
+}
+.clash-list button:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.12); }
+.clash-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--chrome-danger); }
+.clash-dot.slope { background: var(--gold-500); }
+.clash-copy { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.clash-copy strong { font-size: var(--text-data); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clash-copy small { font-size: var(--text-micro); color: var(--chrome-ink-3); }
+
+/* --------------------------------------------------------------- light GIS */
+html[data-gis-theme='light'] .gis-studio { background: var(--canvas-deep); }
+html[data-gis-theme='light'] .gis-studio-bar { background: var(--surface); border-bottom-color: rgba(16, 40, 60, 0.12); color: var(--ink-2); }
+html[data-gis-theme='light'] .studio-project label,
+html[data-gis-theme='light'] .studio-context { color: var(--ink-3); }
+html[data-gis-theme='light'] .studio-project select { background: #ffffff; border-color: var(--line-strong); color: var(--ink); }
+html[data-gis-theme='light'] .studio-btn { background: #ffffff; border-color: var(--line-strong); color: var(--ink-2); }
+html[data-gis-theme='light'] .studio-btn:hover { background: var(--surface-3); color: var(--ink); }
+html[data-gis-theme='light'] .studio-btn.active { background: var(--copper-soft); border-color: var(--copper); color: var(--copper-strong); }
+/* Light GIS: the dark glass remaps above are handed back to the shared light
+   palette aliases here, so no new colour is introduced. */
+html[data-gis-theme='light'] .gis-glass {
+  background: rgba(255, 255, 255, 0.9); border-color: rgba(10, 42, 64, 0.12);
+  box-shadow: 0 18px 40px rgba(10, 42, 64, 0.12); color: var(--slate-800);
+  --surface: var(--white); --surface-2: var(--paper-200); --surface-3: var(--paper-300);
+  --surface-raised: var(--white);
+  --ink: var(--slate-800); --ink-2: var(--slate-700); --ink-3: var(--slate-500); --muted: var(--slate-400);
+  --line: var(--paper-400); --line-strong: var(--paper-500);
+  --copper: var(--cerulean-500); --copper-soft: #e6f2fa; --copper-strong: var(--navy-500);
+  --danger: var(--error); --danger-soft: var(--error-soft); --signal: var(--success);
+  --shadow-xs: 0 1px 2px rgba(10, 42, 64, 0.04); --shadow-sm: 0 2px 8px rgba(10, 42, 64, 0.05);
+}
+html[data-gis-theme='light'] .gis-rail.gis-glass h3 { color: var(--ink); }
+html[data-gis-theme='light'] .gis-rail.gis-glass input,
+html[data-gis-theme='light'] .gis-rail.gis-glass select,
+html[data-gis-theme='light'] .gis-rail.gis-glass textarea {
+  background: var(--surface) !important; border-color: var(--line-strong) !important; color: var(--ink) !important;
+}
+html[data-gis-theme='light'] .gis-rail.gis-glass button:not(.rail-toggle) { border-color: var(--line-strong); color: var(--ink-2); }
+html[data-gis-theme='light'] .gis-rail.gis-glass table { color: var(--ink); }
+html[data-gis-theme='light'] .inspector-section-head { border-bottom-color: var(--line); }
+html[data-gis-theme='light'] .inspector-section-head strong { color: var(--ink-2); }
+html[data-gis-theme='light'] .inspector-table td { border-bottom-color: var(--line); }
+html[data-gis-theme='light'] .inspector-table td:first-child { color: var(--ink-3); }
+html[data-gis-theme='light'] .inspector-table td:last-child { color: var(--ink); }
+html[data-gis-theme='light'] .inspector-kind,
+html[data-gis-theme='light'] .inspector-empty { color: var(--ink-3); }
+html[data-gis-theme='light'] .gis-inspector select,
+html[data-gis-theme='light'] .gis-inspector input {
+  background: var(--surface) !important; border-color: var(--line-strong) !important; color: var(--ink) !important;
+}
+html[data-gis-theme='light'] .rail-toggle { background: var(--surface); border-color: var(--line-strong); color: var(--ink-2); }
+html[data-gis-theme='light'] .tool-dock { background: rgba(255, 255, 255, 0.9); border-color: rgba(16, 40, 60, 0.14); }
+html[data-gis-theme='light'] .tool-btn { color: var(--ink-2); }
+html[data-gis-theme='light'] .tool-btn:hover { background: var(--surface-3); color: var(--ink); }
+html[data-gis-theme='light'] .tool-btn.active { background: var(--copper-soft); border-color: var(--copper); color: var(--copper-strong); }
+html[data-gis-theme='light'] .map-subbar { background: rgba(255, 255, 255, 0.9); border-color: rgba(16, 40, 60, 0.14); color: var(--ink-2); }
+html[data-gis-theme='light'] .subbar-tool { color: var(--copper-strong); }
+html[data-gis-theme='light'] .subbar-seg { background: var(--surface-3); }
+html[data-gis-theme='light'] .subbar-seg button { color: var(--ink-2); }
+html[data-gis-theme='light'] .subbar-seg button.active { background: var(--basalt); color: var(--white); }
+html[data-gis-theme='light'] .subbar-check,
+html[data-gis-theme='light'] .subbar-field { color: var(--ink-3); }
+html[data-gis-theme='light'] .subbar-field select { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+html[data-gis-theme='light'] .subbar-readout { color: var(--copper-strong); }
+html[data-gis-theme='light'] .subbar-action { background: var(--surface); border-color: var(--line-strong); color: var(--ink-2); }
+html[data-gis-theme='light'] .subbar-action.primary { background: var(--copper); border-color: var(--copper); color: var(--white); }
+html[data-gis-theme='light'] .subbar-hint { color: var(--ink-3); }
+html[data-gis-theme='light'] .telemetry { background: var(--surface-2); border-top-color: rgba(10, 42, 64, 0.12); color: var(--ink-2); }
+html[data-gis-theme='light'] .tel-key { color: var(--ink-3); }
+html[data-gis-theme='light'] .tel-brand { color: var(--ink); }
+html[data-gis-theme='light'] .tel-theme { color: var(--ink-3); }
+html[data-gis-theme='light'] .tel-badge { background: var(--copper-soft); color: var(--copper-strong); border-color: rgb(var(--accent-rgb) / 0.35); }
+html[data-gis-theme='light'] .gis-studio .map-search { background: rgba(255, 255, 255, 0.92); border-color: var(--line-strong); color: var(--ink); }
+html[data-gis-theme='light'] .gis-studio .map-search input { color: var(--ink); }
+html[data-gis-theme='light'] .gis-studio .map-search input::placeholder { color: var(--ink-3); }
+html[data-gis-theme='light'] .gis-studio .map-search-results { background: #ffffff; border-color: var(--line-strong); color: var(--ink); }
+html[data-gis-theme='light'] .gis-studio .map-search-result { color: var(--ink); }
+html[data-gis-theme='light'] .gis-studio .map-search-result span { color: var(--ink-3); }
+html[data-gis-theme='light'] .gis-studio .map-badge { background: rgba(255, 255, 255, 0.92); border-color: var(--line-strong); color: var(--ink-2); }
+html[data-gis-theme='light'] .gis-studio .map-geolocate { background: rgba(255, 255, 255, 0.92); border-color: var(--line-strong); color: var(--ink-2); }
+html[data-gis-theme='light'] .gis-float {
+  background: rgba(255, 255, 255, 0.94); border-color: rgba(16, 40, 60, 0.14); color: var(--slate-800);
+  --surface: var(--white); --surface-2: var(--paper-200); --surface-3: var(--paper-300);
+  --ink: var(--slate-800); --ink-2: var(--slate-700); --ink-3: var(--slate-500);
+  --line: var(--paper-400); --line-strong: var(--paper-500);
+  --copper: var(--cerulean-500); --copper-soft: #e6f2fa; --copper-strong: var(--navy-500);
+  --danger: var(--error); --danger-soft: var(--error-soft); --signal: var(--success);
+}
+html[data-gis-theme='light'] .float-head { border-bottom-color: var(--line); }
+html[data-gis-theme='light'] .float-head small,
+html[data-gis-theme='light'] .float-field,
+html[data-gis-theme='light'] .float-note,
+html[data-gis-theme='light'] .balance-legend { color: var(--ink-3); }
+html[data-gis-theme='light'] .float-field select,
+html[data-gis-theme='light'] .float-field input { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+html[data-gis-theme='light'] .float-seg { background: var(--surface-3); }
+html[data-gis-theme='light'] .float-seg button { color: var(--ink-2); }
+html[data-gis-theme='light'] .float-seg button.active { background: var(--basalt); color: var(--white); }
+html[data-gis-theme='light'] .net-row { background: var(--surface-2); }
+html[data-gis-theme='light'] .cutfill-stats dt { color: var(--ink-3); }
+html[data-gis-theme='light'] .cutfill-stats dd { color: var(--ink); }
+html[data-gis-theme='light'] .poly-state { border-color: var(--line-strong); color: var(--ink-2); }
+html[data-gis-theme='light'] .poly-state.ready { border-color: rgba(27, 122, 92, 0.4); color: var(--signal-strong); }
+html[data-gis-theme='light'] .clash-summary { background: var(--surface-2); border-color: var(--line); color: var(--ink-2); }
+html[data-gis-theme='light'] .clash-copy small { color: var(--ink-3); }
+html[data-gis-theme='light'] .clash-list button { color: var(--ink); }
+html[data-gis-theme='light'] .clash-list button:hover { background: var(--surface-2); border-color: var(--line); }
+html[data-gis-theme='light'] .gis-toast { background: rgba(255, 255, 255, 0.95); border-color: var(--line-strong); color: var(--ink); }
+html[data-gis-theme='light'] .gis-toast.error { color: var(--danger); }
+/* The canvas itself and MapLibre's own controls: without these the zoom stack and
+   scale bar stay dark tiles floating on a paper map. */
+html[data-gis-theme='light'] .gis-map-column { background: var(--canvas); }
+html[data-gis-theme='light'] .gis-studio .maplibregl-ctrl-group {
+  background: rgba(255, 255, 255, 0.94); border-color: rgba(10, 42, 64, 0.14);
+  box-shadow: 0 6px 18px rgba(10, 42, 64, 0.12);
+}
+html[data-gis-theme='light'] .gis-studio .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
+html[data-gis-theme='light'] .gis-studio .maplibregl-ctrl-group button span { filter: none; }
+html[data-gis-theme='light'] .gis-studio .maplibregl-ctrl-scale {
+  background: rgba(255, 255, 255, 0.88); color: var(--ink-2); border-color: rgba(10, 42, 64, 0.4);
+}
+html[data-gis-theme='light'] .gis-studio .maplibregl-ctrl-attrib { background: rgba(255, 255, 255, 0.82) !important; }
+html[data-gis-theme='light'] .gis-studio .maplibregl-ctrl-attrib a { color: var(--ink-3); }
+html[data-gis-theme='light'] .gis-studio .maplibregl-ctrl-attrib-button { filter: none; }
+html[data-gis-theme='light'] .gis-rail.gis-glass::-webkit-scrollbar-thumb { background: rgba(10, 42, 64, 0.18); }
+html[data-gis-theme='light'] .gis-rail.gis-glass code { color: var(--gold-700); }
+html[data-gis-theme='light'] .subbar-sep,
+html[data-gis-theme='light'] .tool-dock-divider { background: var(--line); }
+html[data-gis-theme='light'] .link-btn { color: var(--copper-strong); }
+html[data-gis-theme='light'] .clash-summary.warn { color: var(--danger); border-color: rgba(168, 53, 44, 0.35); background: var(--danger-soft); }
+html[data-gis-theme='light'] .clash-summary.clear { color: var(--signal-strong); border-color: rgba(22, 122, 91, 0.35); background: var(--signal-soft); }
+html[data-gis-theme='light'] .balance-bar { background: rgba(10, 42, 64, 0.08); }
+/* Error banners: the dark-theme rule is pale pink on translucent red, which all but
+   disappears on the white panels. */
+html[data-gis-theme='light'] .float-error,
+html[data-gis-theme='light'] .clash-summary.warn {
+  color: var(--danger); background: var(--danger-soft); border-color: rgba(168, 53, 44, 0.38);
+}
+html[data-gis-theme='light'] .cutfill-result { border-top-color: var(--line); }
+html[data-gis-theme='light'] .tel-basemap.is-fallback,
+html[data-gis-theme='light'] .tel-basemap.is-fallback .tel-key { color: var(--amber); }
+html[data-gis-theme='light'] .net-row.spoil strong { color: var(--amber); }
+html[data-gis-theme='light'] .net-row.borrow strong { color: var(--sky); }
+
+/* --------------------------------------------------------------- responsive */
+@media (max-width: 1400px) {
+  .cmd-breadcrumb { display: none; }
+}
+@media (max-width: 900px) {
+  .cmdbar-word { display: none; }
+}
+@media (max-width: 1180px) {
+  /* The project selector is the one control a CAD user always needs, so it is the last to go. */
+  .cmd-tab { padding: 3px 8px; font-size: var(--text-data); }
+  .cmd-icon kbd { display: none; }
+  .cmd-role { display: none; }
+  .cmd-tabs { max-width: 56vw; }
+}
+@media (max-width: 980px) {
+  :root { --rail-w: 240px; --inspector-w: 260px; }
+  .subbar-hint { display: none; }
+  .cmd-tabs { max-width: 52vw; }
+  /* Never set overflow on the menubar: it would clip every dropdown that hangs below it. */
+  .cmd-menubar { overflow: visible; gap: 0; }
+}
+/* Narrow desktop: the row only spans the gap the layer rail and the inspector leave,
+   which is not wide enough for the search box and the badges side by side. Wrap the
+   badges underneath instead of squeezing the search field to a few characters. */
+@media (max-width: 1000px) {
+  .gis-studio .map-top { flex-wrap: wrap; row-gap: 6px; }
+  .gis-studio .map-search { flex: 1 1 100%; max-width: none; }
+}
+
+@media (max-width: 760px) {
+  .gis-rail.gis-glass { width: min(84vw, 300px); }
+  .gis-inspector.gis-glass { width: min(86vw, 300px); }
+  .map-subbar { right: 12px; left: 58px; overflow-x: auto; }
+  .gis-studio-bar { padding-left: 58px; overflow-x: auto; }
+  .studio-context { display: none; }
+  /* Still reserve the top-right control's width on small screens. */
+  .map-top { right: 56px !important; left: 58px !important; }
+  .cutfill-panel { width: min(90vw, 340px); }
+  .telemetry { gap: 9px; font-size: var(--text-micro); }
+  .telemetry .tel-item:nth-child(4),
+  .telemetry .tel-item:nth-child(5),
+  .telemetry .tel-theme { display: none; }
+  .cmd-tabs { max-width: 46vw; }
+}
+
+/* Keep MapLibre's attribution and scale clear of the telemetry bar and glass. */
+.gis-studio .maplibregl-ctrl-bottom-right { bottom: 26px; right: 4px; }
+.gis-studio .maplibregl-ctrl-bottom-left { bottom: 26px; }
+.gis-studio .maplibregl-ctrl-attrib { font-size: 8.5px; }
+.gis-rail.gis-glass p { color: var(--chrome-ink-2); }
+
+/* The contextual toolbar belongs to the canvas, not to the layer rail. */
+.gis-studio:has(.gis-rail:not(.collapsed)) .map-subbar {
+  left: calc(var(--dock-w) + var(--rail-w) + 24px);
+}
+
+/* A visible contextual toolbar owns the strip under the app bar, so the map
+   search row steps down instead of hiding behind it. */
+.gis-studio:has(.map-subbar) .map-top { top: 50px; }
+.gis-rail.gis-glass { background: rgb(var(--navy-rgb) / 0.84); }
+
+/* ---------------------------------------------------------------------------
+   Light GIS theme
+
+   The application shell is dark, but the map workstation can still be handed a
+   light surface. Retuning the tokens inside the studio keeps every light-theme
+   override above readable instead of putting light ink on a white panel.
+   --------------------------------------------------------------------------- */
+html[data-gis-theme='light'] .gis-studio {
+  --canvas: #eef2f4;
+  --canvas-deep: #e4eaee;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --surface-3: #eaeff2;
+  --surface-raised: #ffffff;
+  --ink: #12212a;
+  --ink-2: #33474f;
+  --ink-3: #5c7078;
+  --muted: #7a8d94;
+  --line: #dde5e9;
+  --line-strong: #c3d0d6;
+  --copper: #1f9663;
+  --copper-strong: #0f5f42;
+  --copper-bright: #157a50;
+  --copper-soft: #e3f6ec;
+  --signal: #1f9663;
+  --signal-strong: #0f5f42;
+  --signal-soft: #e3f6ec;
+  --danger: #b3403a;
+  --danger-soft: #fbeae8;
+  --amber: #805000;
+  --amber-soft: #fdf1e0;
+  --shadow-sm: 0 4px 14px rgba(16, 40, 60, 0.1);
+  --shadow-md: 0 18px 40px rgba(16, 40, 60, 0.16);
+}
+
+/* TIMONA: the working panels carry their own ground. At 84% the teal let a pale
+   basemap through and the drawer read as grey, so the rail and inspector sit
+   almost solid over the map. */
+.gis-rail.gis-glass,
+.gis-inspector.gis-glass {
+  background: rgb(var(--navy-rgb) / 0.94);
+  border-color: rgba(140, 190, 200, 0.16);
+}
+
+/* ---------------------------------------------------------------------------
+   Title bar breathing room
+
+   Space Grotesk is wider than the previous UI face, so the empty-project pill
+   and the trailing breadcrumb could squeeze the menu row until its triggers
+   painted over the search and account controls. Both now give way first.
+   --------------------------------------------------------------------------- */
+.cmd-project { min-width: 0; }
+.cmd-project-empty {
+  max-width: 200px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1440px) {
+  .cmd-crumb-parent { display: none; }
+}
+
+/* Below ~820px the project picker is the widest thing in the title bar and the
+   menu row has nowhere left to go, so it stands down; "+ New project" in the
+   ribbon still creates one, and the ribbon runs Progress and Projects. */
+@media (max-width: 820px) {
+  .cmd-project { display: none; }
+  .cmd-menu-trigger { padding: 6px 8px; }
+}

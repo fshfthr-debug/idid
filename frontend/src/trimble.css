@@ -1,0 +1,842 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;450;500;550;600;700&display=swap');
+
+/* ==========================================================================
+   SiteTrackerPro — "connected construction" theme
+
+   A visual layer modelled on the Trimble construction site: white canvas,
+   deep-blue navigation and actions, one warm amber accent, flat square cards,
+   large quiet headlines and photography instead of gradients.
+
+   It is a theme, not a rewrite: the tokens below re-point the existing
+   components, and the rules underneath adjust the few places where the old
+   warm, rounded language needed a different shape. Structure, screens and
+   behaviour are unchanged.
+   ========================================================================== */
+
+/*
+   Colour and type tokens are declared once, in design.css :root. This file is the
+   component-shape layer only: it re-points blocks at those tokens and adjusts
+   geometry (square cards, hairline borders, flat surfaces). No colour is defined here.
+*/
+
+html { background: var(--canvas); }
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: var(--text-ui);
+  line-height: var(--lh-ui);
+}
+
+/* ---------------------------------------------------------------- typography */
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: var(--text-workspace);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+
+/* TIMONA sets every heading in Space Grotesk with tight tracking. */
+.panel-title,
+.section-title,
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.018em;
+}
+
+.page-sub { font-size: var(--text-ui); line-height: 1.5; color: var(--ink-3); }
+
+.eyebrow {
+  color: var(--copper);
+  font-size: var(--text-micro);
+  letter-spacing: 0.12em;
+}
+
+.eyebrow::before { width: 18px; height: 2px; opacity: 1; }
+
+/* ---------------------------------------------------------------- shell */
+
+.sidebar {
+  background: var(--surface);
+  color: var(--ink);
+  border-right: 1px solid var(--line);
+  padding: 18px 12px 12px;
+}
+
+.sidebar::-webkit-scrollbar-thumb { background: var(--line-strong); }
+.sidebar { scrollbar-color: var(--line-strong) transparent; }
+
+.brand { padding: 0 8px 20px; }
+
+.brand-mark {
+  background: linear-gradient(160deg, #0f323b, #071a20);
+  border: 1px solid rgba(57, 217, 138, 0.35);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 28px -14px rgba(57, 217, 138, 0.6);
+}
+
+.brand-word { color: var(--ink); font-weight: 700; }
+.brand-word span { color: var(--copper); }
+.brand-sub { color: var(--muted); letter-spacing: 0.16em; }
+
+.nav-label {
+  color: var(--muted);
+  font-size: var(--text-micro);
+  letter-spacing: 0.16em;
+}
+
+.workspace-switch {
+  margin: 0 2px 16px;
+  padding: 10px 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.workspace-switch-label { color: var(--ink-3); font-size: var(--text-micro); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.workspace-switch select { color: var(--ink); font-weight: 600; }
+.workspace-switch-chevron { color: var(--muted); }
+
+.sidebar-user-name { color: var(--ink); }
+.sidebar-user-role { color: var(--muted); }
+.sidebar-avatar {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--copper), var(--basalt-3));
+  border-color: transparent;
+  border-radius: var(--radius-sm);
+}
+.sidebar-logout { color: var(--muted); }
+.sidebar-logout:hover { color: var(--danger); background: var(--danger-soft); }
+
+.nav-item {
+  height: 38px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+}
+
+.nav-item .nav-icon { color: var(--muted); }
+
+.nav-item:hover {
+  color: var(--copper-strong);
+  background: var(--surface-2);
+}
+
+.nav-item.active {
+  color: var(--copper-strong);
+  font-weight: 600;
+  background: var(--copper-soft);
+  box-shadow: inset 3px 0 0 var(--copper);
+}
+
+.nav-item.active .nav-icon { color: var(--copper); }
+.nav-item:hover .nav-icon { color: var(--copper); }
+
+.nav-badge {
+  color: #04212f;
+  background: var(--copper);
+}
+
+.sidebar-footer { border-top: 1px solid var(--line); }
+.sidebar-logout { color: var(--ink-3); }
+
+.topbar {
+  background: rgba(8, 24, 30, 0.9);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px) saturate(1.05);
+}
+
+.search-trigger {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  height: 36px;
+}
+
+.topbar-status { border-radius: var(--radius-sm); }
+
+/* ---------------------------------------------------------------- actions */
+
+.btn {
+  min-height: 36px;
+  padding: 0 18px;
+  font-family: var(--font-display);
+  font-size: var(--text-nav);
+  font-weight: 600;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.btn:hover { transform: none; border-color: var(--line-strong); box-shadow: none; }
+
+.btn-primary {
+  color: #04212f;
+  background: var(--copper);
+  border-color: var(--copper);
+}
+
+.btn-primary:hover {
+  color: #04212f;
+  background: var(--copper-bright);
+  border-color: var(--copper-bright);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.02);
+  border-color: var(--line-strong);
+}
+
+.btn-ghost:hover { color: var(--copper-strong); border-color: var(--copper); }
+
+/* A disabled action reads as unavailable, not as a faint blue button. */
+.btn:disabled,
+.btn[disabled] {
+  color: var(--ink-3);
+  background: var(--surface-3);
+  border-color: var(--line);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.btn-primary:disabled,
+.btn-primary[disabled] {
+  color: var(--ink-3);
+  background: var(--surface-3);
+  border-color: var(--line);
+}
+
+.btn-copper { color: #04212f; }
+.btn-sm { min-height: 30px; font-size: var(--text-data); }
+
+.input, input[type="text"], input[type="email"], input[type="password"],
+input[type="number"], input[type="date"], select, textarea {
+  border-radius: var(--radius-sm);
+}
+
+.input:focus,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgb(var(--accent-rgb) / 0.32);
+  outline-offset: 1px;
+  border-color: var(--copper);
+}
+
+/* ---------------------------------------------------------------- command bar */
+/* The app's real chrome is the ribbon-style command bar, not the sidebar. */
+
+.cmdbar {
+  background:
+    radial-gradient(560px 140px at 0% 0%, rgba(57, 217, 138, 0.1), transparent 72%),
+    var(--surface);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.cmdbar-tier--title { border-bottom: 1px solid var(--line); }
+
+.cmdbar-tier--ribbon {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.cmdbar-mark {
+  background: linear-gradient(160deg, #0f323b, #071a20);
+  border: 1px solid rgba(57, 217, 138, 0.35);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 28px -14px rgba(57, 217, 138, 0.6);
+}
+
+.cmdbar-word { color: var(--ink); }
+.cmdbar-word span { color: var(--copper); }
+
+.cmd-modules-btn {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: var(--radius-sm);
+}
+
+.cmd-modules-btn:hover,
+.cmd-modules-btn.open {
+  background: var(--copper-soft);
+  border-color: var(--copper);
+  color: var(--copper-strong);
+}
+
+.cmd-menu-trigger {
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+.cmd-menu-trigger:hover,
+.cmd-menu-trigger.open { background: var(--surface-2); color: var(--copper-strong); }
+
+.cmd-project {
+  border-color: var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+}
+
+.cmd-project-label { color: var(--ink-3); }
+.cmd-project select { color: var(--ink); }
+
+.cmd-breadcrumb { color: var(--ink-3); }
+.cmd-breadcrumb strong { color: var(--ink); }
+.cmd-crumb-sep { color: var(--line-strong); }
+
+.cmd-tab { display: inline-flex; align-items: center; gap: 6px; }
+
+.cmd-tab svg { flex: 0 0 auto; opacity: 0.72; }
+
+.cmd-tab.active svg { opacity: 1; }
+
+.module-tile-icon svg { display: block; }
+
+/* The mark is a real vector badge now, so it fills its own frame. */
+.brand-mark.brand-mark--vector,
+.auth-brand .brand-mark.brand-mark--vector {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.brand-mark--vector svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.cmdbar-mark.cmdbar-mark--vector {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.cmdbar-mark--vector svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.cmd-tabs {
+  gap: 4px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+}
+
+.cmd-tab {
+  color: var(--ink-2);
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 transparent;
+}
+
+.cmd-tab:hover { background: var(--copper-soft); color: var(--copper-strong); }
+
+.cmd-tab.active {
+  color: var(--copper-strong);
+  font-weight: 600;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--copper);
+}
+
+.cmd-ribbon-btn { color: var(--ink-2); border-radius: var(--radius-sm); }
+
+.cmd-ribbon-btn:hover {
+  background: var(--copper-soft);
+  border-color: transparent;
+  color: var(--copper-strong);
+}
+
+.cmd-icon { color: var(--ink-2); border-radius: var(--radius-sm); }
+.cmd-icon:hover,
+.cmd-icon.open { background: var(--surface-2); color: var(--copper-strong); }
+.cmd-icon kbd { color: var(--ink-3); border-color: var(--line); }
+
+.cmd-role {
+  color: var(--ink-2);
+  border-color: var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+}
+
+.cmd-role.role-admin { color: var(--copper-strong); border-color: var(--copper); background: var(--copper-soft); }
+.cmd-role.role-analyst { color: var(--signal-strong); border-color: var(--signal); background: var(--signal-soft); }
+
+.cmd-avatar {
+  background: var(--basalt);
+  border-color: var(--basalt);
+  color: #ffffff;
+}
+
+.cmd-menu,
+.cmd-submenu {
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---------------------------------------------------------------- surfaces */
+
+.panel {
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-head { padding: 16px 18px; }
+.panel-body { padding: 18px; }
+
+.data-table th { color: var(--ink-3); font-size: var(--text-micro); font-weight: 600; letter-spacing: 0.06em; }
+.data-table tbody tr:hover { background: var(--surface-2); }
+
+.panel-action { color: var(--copper); }
+
+.kpi {
+  background: linear-gradient(170deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The old corner glow was copper; a construction dashboard reads cleaner flat. */
+.kpi::after { display: none; }
+
+.section-note { border-radius: var(--radius-sm); }
+
+/* 3D stages are light, like a product screenshot: the model sits on a pale grey
+   floor so the white chrome around it stays seamless. */
+.twin-stage {
+  background: var(--surface-3);
+  border-color: var(--line);
+  border-radius: var(--radius-md);
+}
+
+.twin-stage .viewer-surface {
+  background: radial-gradient(620px 320px at 50% 0%, var(--surface-3), var(--canvas-deep) 72%);
+}
+
+.twin-label, .viewer-badge { border-radius: var(--radius-sm); }
+
+.twin-view-toggle {
+  border-radius: 999px;
+  background: rgba(8, 24, 30, 0.88);
+  border-color: var(--line);
+}
+
+.twin-view-toggle .viewer-mode { color: var(--ink-3); }
+.twin-view-toggle .viewer-mode:hover { color: var(--ink); }
+.twin-view-toggle .viewer-mode.active { color: var(--copper-strong); background: var(--copper-soft); }
+
+/* ---------------------------------------------------------------- sign-in */
+
+.auth {
+  grid-template-columns: minmax(0, 1.15fr) minmax(400px, 0.85fr);
+  background: var(--surface);
+}
+
+.auth-brand {
+  color: #ffffff;
+  background:
+    linear-gradient(108deg, rgba(5, 26, 41, 0.94) 0%, rgba(5, 40, 64, 0.82) 46%, rgba(4, 30, 48, 0.52) 100%),
+    url('./assets/auth-hero.jpg') center 62% / cover no-repeat;
+}
+
+.auth-brand::before {
+  background-image: none;
+  mask-image: none;
+}
+
+.auth-brand .brand-mark {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.auth-brand .brand-word { color: #ffffff; }
+.auth-brand .brand-word span { color: var(--cerulean-400); }
+.auth-brand .brand-sub { color: rgba(255, 255, 255, 0.6); }
+
+.auth-kicker { color: var(--cerulean-300); font-size: var(--text-micro); letter-spacing: 0.14em; }
+.auth-kicker::before { width: 26px; height: 2px; }
+
+.auth-copy h1 {
+  max-width: 15ch;
+  color: #ffffff;
+  font-size: clamp(32px, 3.6vw, 44px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.auth-copy h1 em { color: var(--gold-400); font-weight: 500; }
+
+.auth-copy > p {
+  max-width: 460px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: var(--text-ui);
+  line-height: 1.6;
+}
+
+.auth-proof {
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-md);
+}
+
+.auth-proof div { background: rgba(4, 28, 45, 0.62); }
+.auth-proof strong { color: #ffffff; font-size: 17px; font-weight: 600; }
+.auth-proof span { color: rgba(255, 255, 255, 0.66); font-size: var(--text-micro); }
+
+.auth-foot { color: rgba(255, 255, 255, 0.55); font-size: var(--text-micro); }
+
+.auth-panel { background: var(--surface); padding: 40px 28px; }
+
+.auth-form {
+  max-width: 392px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The brand lives in the photographic column; repeating it in the form adds noise. */
+.auth-form .brand { display: none; }
+
+.auth-form h2 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.auth-form-sub { margin: 0 0 26px; font-size: 13.5px; color: var(--ink-3); }
+.auth-fields { gap: 16px; }
+.auth-form .field input { height: 46px; border-radius: var(--radius-sm); }
+.auth-submit { min-height: 48px; font-size: 13.5px; margin-top: 6px; }
+.auth-submit svg { transition: transform 140ms ease; }
+.auth-submit:hover svg { transform: translateX(3px); }
+
+.auth-error { border-radius: var(--radius-sm); font-size: 11.5px; }
+.auth-switch { font-size: 12px; margin-top: 22px; }
+.auth-switch button { color: var(--copper); }
+.auth-legal { font-size: var(--text-micro); }
+
+/* The reset screen has no brand column: keep it on the paper grey. */
+.auth-single {
+  background: var(--canvas);
+}
+
+.auth-single .auth-panel { background: transparent; }
+.auth-single .auth-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 32px; }
+
+@media (max-width: 980px) {
+  .auth { grid-template-columns: minmax(0, 1fr); }
+  /* A slim photographic band keeps the brand on small screens; the form comes first in reach. */
+  .auth-brand {
+    display: flex;
+    min-height: 0;
+    padding: 20px 22px;
+    background:
+      linear-gradient(105deg, rgba(5, 26, 41, 0.95), rgba(5, 40, 64, 0.72)),
+      url('./assets/auth-hero.jpg') center 32% / cover no-repeat;
+  }
+  .auth-brand .brand { padding: 0; }
+  .auth-brand .brand-mark { width: 40px; height: 40px; }
+  .auth-brand .brand-word { font-size: 18px; }
+  .auth-copy,
+  .auth-proof,
+  .auth-foot { display: none; }
+  .auth-panel { min-height: 0; padding: 34px 22px 46px; align-items: flex-start; }
+  .auth-form { max-width: 460px; }
+  .auth-form h2 { font-size: 28px; }
+}
+
+@media (max-width: 520px) {
+  .auth-panel { padding: 26px 18px 36px; }
+  .auth-form h2 { font-size: 25px; }
+  .auth-form .field input { height: 44px; }
+  .auth-submit { min-height: 46px; }
+}
+
+/* ------------------------------------------------------- overview module band */
+/* Product tiles in the Trimble idiom: photography, a small amber icon block,
+   a short line of copy and one text link. No borders, no shadows. */
+
+.module-band { display: flex; flex-direction: column; gap: 16px; }
+
+.module-band-head { max-width: 660px; }
+
+.module-band-title {
+  margin: 6px 0 7px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-workspace);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.module-band-sub {
+  margin: 0;
+  max-width: 600px;
+  color: var(--ink-3);
+  font-size: var(--text-data);
+  line-height: 1.6;
+}
+
+.module-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.module-tile { display: flex; flex-direction: column; min-width: 0; }
+
+.module-tile-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  cursor: pointer;
+}
+
+.module-tile-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.module-tile-media:hover img { transform: scale(1.035); }
+
+.module-tile-media:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+
+.module-tile-icon {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xs);
+  background: var(--amber-bright);
+  color: #16191c;
+  box-shadow: 0 1px 3px rgba(10, 24, 38, 0.28);
+}
+
+.module-tile-title {
+  margin: 11px 0 5px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.module-tile-copy {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.module-tile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--copper-strong);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.module-tile-link:hover { color: var(--copper); text-decoration: underline; }
+.module-tile-link svg { transition: transform 0.2s ease; }
+.module-tile-link:hover svg { transform: translateX(2px); }
+
+@media (max-width: 1180px) {
+  .module-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+  @media (max-width: 900px) {
+  .module-band-title { font-size: var(--text-workspace); }
+  .module-tiles { gap: 14px; }
+}
+
+@media (max-width: 700px) {
+  .module-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 430px) {
+  .module-tiles { grid-template-columns: minmax(0, 1fr); }
+  .module-tile-media { aspect-ratio: 16 / 9; }
+}
+
+/* ------------------------------------------------------- Site AI chat bot --- */
+
+/* The assistant is a chat bot in the bottom-right corner: a launcher with a
+   greeting bubble when it is closed, and a compact panel docked above the
+   launcher when it is open. No backdrop, so the workspace stays usable. */
+
+.ai-launcher-wrap {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 360;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-launcher-bubble {
+  max-width: 220px;
+  padding: 9px 13px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--line-strong);
+  border-radius: 14px 14px 4px 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.ai-launcher {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(57, 217, 138, 0.5);
+  background: radial-gradient(circle at 32% 28%, var(--cerulean-400), var(--cerulean-600) 72%);
+  color: #04212f;
+  cursor: pointer;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 0 7px rgba(57, 217, 138, 0.1);
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+
+.ai-launcher:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5), 0 0 0 9px rgba(57, 217, 138, 0.14);
+}
+
+.ai-launcher:focus-visible { outline: 2px solid var(--copper-strong); outline-offset: 3px; }
+
+.drawer.drawer--chat {
+  top: auto;
+  right: 20px;
+  bottom: 92px;
+  width: 384px;
+  height: min(620px, calc(100vh - 150px));
+  border-radius: var(--radius-lg);
+  animation: chat-in 200ms var(--ease) both;
+}
+
+@keyframes chat-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ai-greeting {
+  display: flex;
+  gap: 10px;
+  padding: 12px 13px;
+  margin-bottom: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.ai-greeting-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--copper-soft);
+  color: var(--copper);
+  border: 1px solid rgba(57, 217, 138, 0.35);
+}
+
+.ai-greeting-copy strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.ai-greeting-copy p {
+  margin: 3px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text-data);
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .ai-launcher-wrap { right: 12px; bottom: 78px; }
+  .ai-launcher-bubble { display: none; }
+  .drawer.drawer--chat {
+    right: 8px;
+    left: 8px;
+    bottom: 76px;
+    width: auto;
+    height: min(72vh, 560px);
+  }
+}
+
+/* ------------------------------------------------------------- brand mark --- */
+
+/* Keep the navy-and-gold shield crisp against the dark workstation chrome. */
+.brand-mark,
+.cmdbar-mark,
+.brand-mark.brand-mark--vector,
+.cmdbar-mark.cmdbar-mark--vector,
+.auth-brand .brand-mark,
+.auth-brand .brand-mark.brand-mark--vector {
+  background: #ffffff;
+  border: 1px solid rgba(140, 190, 200, 0.28);
+  box-shadow: 0 10px 26px -16px rgba(0, 0, 0, 0.7);
+  padding: 3px;
+  overflow: hidden;
+}
+
+.brand-mark--vector img,
+.cmdbar-mark--vector img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}

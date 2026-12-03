@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <mask id="knockout">
+      <rect width="48" height="48" fill="#ffffff"/>
+      <path d="M15.8 33.6c0-5.2 6.6-5.4 8.4-9.6 1.5-3.4-.6-6.3-4.3-6.3-2.6 0-4.4 1.4-5 3.5" stroke="#000000" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M24.4 24c1.7 4.1 8.4 4.4 8.4 9.6 0 3-2.4 5-5.5 5" stroke="#000000" stroke-width="4.2" stroke-linecap="round"/>
+      <circle cx="33.6" cy="13.4" r="4" fill="#000000"/>
+      <circle cx="33.6" cy="13.4" r="1.6" fill="#ffffff"/>
+    </mask>
+  </defs>
+  <rect width="48" height="48" rx="11" fill="#000000" mask="url(#knockout)"/>
+</svg>

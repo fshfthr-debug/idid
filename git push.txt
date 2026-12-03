@@ -1,0 +1,20 @@
+# 1. Make sure large .tif files are ignored by Git before staging
+Add-Content -Path .gitignore -Value "`n*.tif`n*.tiff`n.env`n"
+
+git init
+git remote add origin https://github.com/fshfthr-debug
+git fetch origin
+git reset --soft origin/main
+git add .
+git commit -m "Add Addis Ababa DEM clipper, dual-source price sync, fraud audit, fleet logs, EN/AM/OM UI, and IA redesign"
+git branch -M main
+git push -u origin main
+
+git init
+git remote add origin https://github.com/fshfthr-debug
+git fetch origin
+git reset --soft origin/main
+git add .
+git commit -m "Add Addis Ababa DEM clipper, dual-source price sync, fraud audit, fleet logs, EN/AM/OM UI, and IA redesign"
+git branch -M main
+git push -u origin main
