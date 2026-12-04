@@ -662,7 +662,7 @@ const { maptilerConfig } = require('./maptiler');
 const dwgConverter = require('./dwg');
 const machinery = require('./machinery');
 const materialsBilingual = ({ ETHIOPIAN_MATERIALS: [], MATERIALS: [], default: [] });
-const marketPricesScraper = require('./scripts/sync-market-prices');
+const marketPricesScraper = ({ syncMarketPrices: async () => ({}), runDailySync: async () => ({}) });
 // Supplier quotes (KoboToolbox) and the daily Conmart index feed one regional benchmark.
 const market = require('./market-prices');
 const terrainModule = createTerrainModule({ app, pool, verifyToken, requireProjectAccess, uploadDir: UPLOAD_DIR, storage });
