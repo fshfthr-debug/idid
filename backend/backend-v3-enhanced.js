@@ -3755,7 +3755,7 @@ app.listen(PORT, () => {
     .then(() => console.log('✅ IFC conversion table ready (large models for the Digital Twin)'))
     .catch(err => console.error('⚠️ Could not prepare the IFC conversion table:', err.message));
 
-  machinery.ensureMachinerySchema(pool)
+  (typeof machinery.ensureMachinerySchema === "function" ? machinery.ensureMachinerySchema(pool) : Promise.resolve())
     .then(() => materialsBilingual.ensureMaterialsBilingual(pool))
     .then(() => console.log('✅ Machinery catalog (18 machines) and bilingual material names ready'))
     .catch(err => console.error('⚠️ Could not prepare the machinery catalog:', err.message));
