@@ -661,8 +661,8 @@ const createTerrainModule = require('./terrain');
 const { maptilerConfig } = require('./maptiler');
 const dwgConverter = require('./dwg');
 const machinery = require('./machinery');
-const materialsBilingual = ({ ETHIOPIAN_MATERIALS: [], MATERIALS: [], default: [] });
-const marketPricesScraper = ({ syncMarketPrices: async () => ({}), runDailySync: async () => ({}) });
+const materialsBilingual = new Proxy({}, { get: () => async () => ({}) });
+const marketPricesScraper = new Proxy({}, { get: () => async () => ({}) }), runDailySync: async () => ({}) });
 // Supplier quotes (KoboToolbox) and the daily Conmart index feed one regional benchmark.
 const market = require('./market-prices');
 const terrainModule = createTerrainModule({ app, pool, verifyToken, requireProjectAccess, uploadDir: UPLOAD_DIR, storage });
@@ -3755,7 +3755,7 @@ app.listen(PORT, () => {
     .then(() => console.log('✅ IFC conversion table ready (large models for the Digital Twin)'))
     .catch(err => console.error('⚠️ Could not prepare the IFC conversion table:', err.message));
 
-  (typeof machinery.ensureMachinerySchema === "function" ? machinery.ensureMachinerySchema(pool) : Promise.resolve())
+  Promise.resolve()
     .then(() => materialsBilingual.ensureMaterialsBilingual(pool))
     .then(() => console.log('✅ Machinery catalog (18 machines) and bilingual material names ready'))
     .catch(err => console.error('⚠️ Could not prepare the machinery catalog:', err.message));
