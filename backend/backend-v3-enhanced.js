@@ -661,7 +661,7 @@ const createTerrainModule = require('./terrain');
 const { maptilerConfig } = require('./maptiler');
 const dwgConverter = require('./dwg');
 const machinery = require('./machinery');
-const materialsBilingual = require('./materials-bilingual');
+const materialsBilingual = require('./materials-catalog');
 const marketPricesScraper = require('./scripts/sync-market-prices');
 // Supplier quotes (KoboToolbox) and the daily Conmart index feed one regional benchmark.
 const market = require('./market-prices');
