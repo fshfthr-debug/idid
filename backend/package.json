@@ -7,6 +7,10 @@
     "start": "node backend-v3-enhanced.js",
     "dev": "nodemon backend-v3-enhanced.js",
     "test": "node --test test/*.test.js",
+    "test:db": "node --test test/*.db.test.js",
+    "db:migrate": "node scripts/db-setup.js migrate",
+    "db:status": "node scripts/db-setup.js status",
+    "db:seed": "node scripts/db-setup.js seed",
     "migrate:uploads": "node scripts/migrate-uploads-to-storage.js",
     "users": "node scripts/account-tool.js"
   },

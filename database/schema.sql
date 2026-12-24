@@ -639,4 +639,26 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- ==================== CAD DRAWINGS ====================
+-- 2D CAD drawings (CAD Foundation v1). Entities and layers are kept as JSONB documents;
+-- geometry stays in drawing units exactly as drawn or imported. crs is NULL for local
+-- coordinates and never inferred. The same table is created on boot by cad-drawings.js.
+CREATE TABLE IF NOT EXISTS cad_drawings (
+  id SERIAL PRIMARY KEY,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  name VARCHAR(160) NOT NULL,
+  units VARCHAR(16) NOT NULL DEFAULT 'unitless',
+  crs VARCHAR(40),
+  layers JSONB NOT NULL DEFAULT '[]'::jsonb,
+  entities JSONB NOT NULL DEFAULT '[]'::jsonb,
+  entity_count INTEGER NOT NULL DEFAULT 0,
+  source VARCHAR(16) NOT NULL DEFAULT 'native',
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_cad_drawings_project ON cad_drawings(project_id);
+
 -- ==================== END OF SCHEMA ====================
