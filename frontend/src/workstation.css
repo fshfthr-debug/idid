@@ -25,10 +25,11 @@
 
 .app-shell--command { min-height: 100vh; background: var(--canvas); }
 .app-shell--command .app-main { max-width: none; margin: 0; padding: 0; padding-top: var(--cmdhead-h); }
-.app-shell--command .app-main:not(.app-main--gis) {
+.app-shell--command .app-main:not(.app-main--gis):not(.app-main--cad) {
   max-width: 1580px; margin: 0 auto; padding: calc(var(--cmdhead-h) + 24px) 32px 64px;
 }
-.app-shell--command .app-main--gis { height: 100vh; padding-top: var(--cmdhead-h); overflow: hidden; }
+.app-shell--command .app-main--gis,
+.app-shell--command .app-main--cad { height: 100vh; padding-top: var(--cmdhead-h); overflow: hidden; }
 .app-shell--command .mobile-bottom { display: none; }
 
 /* ------------------------------------------------------------- command bar */

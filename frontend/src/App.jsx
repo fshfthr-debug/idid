@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import GisWorkspace from './gis/GisWorkspace';
+import CadWorkspace from './cad/CadWorkspace';
 import AppShell, { Brand } from './shell/AppShell';
 import Icon from './ui/Icon';
 import * as THREE from 'three';
@@ -166,6 +167,7 @@ export default function SiteTrackerPro() {
           onCreateProject={() => setCurrentScreen('new-project')}
         />
       )}
+      {currentScreen === 'cad' && <CadWorkspace token={token} activeProject={activeProject} />}
       {currentScreen === 'materials' && <MaterialsDatabaseScreen token={token} projects={projects} activeProject={activeProject} setCurrentScreen={setCurrentScreen} />}
       {currentScreen === 'machinery' && <MachineryFleetScreen token={token} activeProject={activeProject} setCurrentScreen={setCurrentScreen} />}
       {currentScreen === 'fraud' && <FraudDetectionScreen token={token} projects={projects} activeProject={activeProject} setCurrentScreen={setCurrentScreen} />}

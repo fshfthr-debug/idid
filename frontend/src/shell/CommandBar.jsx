@@ -300,6 +300,7 @@ export default function CommandBar({
     analyze: [
       { label: 'Digital twin', icon: 'cube', run: () => navigate('3d-viewer') },
       { label: 'Field survey', icon: 'compass', run: () => navigate('surveying') },
+      { label: 'CAD drawings', icon: 'pen', run: () => navigate('cad') },
       { label: 'Map intelligence', icon: 'map', run: () => navigate('gis') },
       ...(currentScreen === 'gis' ? [
         { label: 'Fit', icon: 'maximize', run: () => goGis('map:fit') },

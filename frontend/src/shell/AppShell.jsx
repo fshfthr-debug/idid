@@ -28,6 +28,7 @@ export const NAV_SECTIONS = [
     items: [
       { id: '3d-viewer', label: 'Digital twin', icon: 'cube' },
       { id: 'surveying', label: 'Field survey', icon: 'compass' },
+      { id: 'cad', label: 'CAD drawings', icon: 'pen' },
       { id: 'gis', label: 'Map intelligence', icon: 'map' }
     ]
   },
@@ -53,6 +54,7 @@ const SCREEN_META = {
   '3d-viewer': { label: 'Digital twin', section: 'Operations', icon: 'cube' },
   machinery: { label: 'Machinery & Fleet', section: 'Assurance & Delivery', icon: 'box' },
   surveying: { label: 'Field survey', section: 'Operations', icon: 'compass' },
+  cad: { label: 'CAD drawings', section: 'Operations', icon: 'pen' },
   'quantity-survey': { label: 'Quantity survey', section: 'Assurance & Delivery', icon: 'clipboard' },
   'project-dashboard': { label: 'Progress & budget', section: 'Assurance & Delivery', icon: 'chart' },
   fraud: { label: 'Risk & fraud', section: 'Assurance & Delivery', icon: 'shield' },
@@ -494,6 +496,7 @@ const TAB_FOR_SCREEN = {
   gis: 'analyze',
   '3d-viewer': 'analyze',
   surveying: 'analyze',
+  cad: 'analyze',
   'quantity-survey': 'audit',
   'project-dashboard': 'audit',
   fraud: 'audit',
@@ -624,7 +627,7 @@ export default function AppShell({
         activeTab={activeTab}
       />
 
-      <main className={`app-main${currentScreen === 'gis' ? ' app-main--gis' : ''}`}>{children}</main>
+      <main className={`app-main${currentScreen === 'gis' ? ' app-main--gis' : ''}${currentScreen === 'cad' ? ' app-main--cad' : ''}`}>{children}</main>
 
       <nav className="mobile-bottom" aria-label="Field navigation">
         {[
