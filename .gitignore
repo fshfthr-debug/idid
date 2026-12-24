@@ -6,5 +6,6 @@ frontend/build/
 *.tif
 *.tiff
 *.ifc
+!backend/test/fixtures/wall.ifc
 *.glb
 
