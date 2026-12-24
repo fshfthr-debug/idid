@@ -662,9 +662,19 @@ const { maptilerConfig } = require('./maptiler');
 const dwgConverter = require('./dwg');
 const machinery = require('./machinery');
 const materialsBilingual = new Proxy({}, { get: () => async () => ({}) });
-const marketPricesScraper = new Proxy({}, { get: () => async () => ({}) }), runDailySync: async () => ({}) });
 // Supplier quotes (KoboToolbox) and the daily Conmart index feed one regional benchmark.
-const market = require('./market-prices');
+// market-prices.js exports a factory: it registers its own routes and returns the startup
+// and benchmark helpers used below. There is one market implementation, in that module.
+const createMarketPricesModule = require('./market-prices');
+const { startMarketEngine } = require('./market-startup');
+const koboLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many price submissions from this address. Try again in a minute.' }
+});
+const market = createMarketPricesModule({ app, pool, verifyToken, requireAdmin, audit, serverError, koboLimiter });
 const terrainModule = createTerrainModule({ app, pool, verifyToken, requireProjectAccess, uploadDir: UPLOAD_DIR, storage });
 
 // Large IFC -> GLB conversion for the Digital Twin (worker thread, cached in storage).
@@ -674,6 +684,11 @@ const bimConvertModule = createBimConvertModule({ app, pool, verifyToken, requir
 // GIS workspaces and layers (saved map state and layer stacks).
 const createGisWorkspaceModule = require('./gis-workspaces');
 const gisWorkspaceModule = createGisWorkspaceModule({ app, pool, verifyToken, requireProjectAccess });
+
+// CAD drawings (Phase 1): project-scoped 2D drawings, DXF import/export with layers, native
+// .stproj save/open. Separate module so the CAD engine can grow without touching GIS routes.
+const createCadDrawingsModule = require('./cad-drawings');
+const cadDrawingsModule = createCadDrawingsModule({ app, pool, verifyToken, requireProjectAccess, serverError });
 
 // Spatial analysis is its own module: it only reads datasets and writes derived datasets.
 const createGisAnalysisModule = require('./gis-analysis');
@@ -2358,177 +2373,9 @@ app.get('/api/materials/ethiopian-standard', async (req, res) => {
 });
 
 // ==================== LIVE MARKET PRICES ====================
-// Two sources feed one regional benchmark: supplier quotes sent from the field through
-// KoboToolbox, and the daily Conmart warehouse index. The weighting, the VAT normalisation and the
-// cash-versus-credit rules all live in backend/market-prices.js.
-
-const koboLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 60,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many price submissions from this address. Try again in a minute.' }
-});
-
-// KoboToolbox posts from its own servers, so it cannot carry a user token. The shared secret is
-// the credential: with KOBO_WEBHOOK_SECRET unset the endpoint refuses everything instead of
-// accepting anonymous prices into a benchmark that decides payments.
-app.post('/api/kobo-price-webhook', koboLimiter, async (req, res) => {
-  const expected = String(process.env.KOBO_WEBHOOK_SECRET || '').trim();
-  if (!expected) {
-    return res.status(503).json({
-      error: 'KoboToolbox intake is not configured on this server (set KOBO_WEBHOOK_SECRET).',
-      code: 'kobo_not_configured'
-    });
-  }
-  const provided = String(req.get('x-kobo-secret') || '').trim();
-  if (!market.safeEqual(provided, expected)) {
-    await audit.record(pool, {
-      action: AUDIT.KOBO_INGEST,
-      outcome: 'failure',
-      summary: 'KoboToolbox webhook refused: bad or missing x-kobo-secret',
-      req
-    });
-    return res.status(401).json({ error: 'Invalid webhook secret', code: 'bad_webhook_secret' });
-  }
-
-  try {
-    const submissions = market.koboSubmissionsFromBody(req.body);
-    if (submissions.length === 0) {
-      return res.status(400).json({ error: 'No submissions in the request body' });
-    }
-    if (submissions.length > 500) {
-      return res.status(413).json({ error: 'Send at most 500 submissions per request' });
-    }
-
-    const stored = [];
-    const refused = [];
-    for (let index = 0; index < submissions.length; index += 1) {
-      const parsed = market.parseKoboSubmission(submissions[index]);
-      if (!parsed.ok) {
-        refused.push({ index, reason: parsed.error });
-        continue;
-      }
-      try {
-        const result = await market.upsertSupplierPrices(pool, [parsed.row]);
-        stored.push({
-          index,
-          id: result.ids[0],
-          materialCode: parsed.row.materialCode,
-          regionZone: parsed.row.regionZone,
-          normalizedPriceExclVat: parsed.row.normalizedPriceExclVat
-        });
-      } catch (err) {
-        refused.push({ index, reason: 'could not store: ' + err.message });
-      }
-    }
-
-    // Every batch leaves a trace: a disputed benchmark has to be traceable to the submissions
-    // that produced it, including the ones that were refused and why.
-    await audit.record(pool, {
-      action: AUDIT.KOBO_INGEST,
-      outcome: stored.length > 0 ? 'success' : 'failure',
-      summary: `KoboToolbox sent ${submissions.length} price(s): ${stored.length} stored, ${refused.length} refused`,
-      detail: { stored: stored.length, refused: refused.slice(0, 20) },
-      req
-    });
-
-    return res.status(stored.length > 0 ? 201 : 400).json({
-      accepted: stored.length,
-      rejected: refused.length,
-      rows: stored,
-      errors: refused
-    });
-  } catch (err) {
-    return serverError(res, 'POST /api/kobo-price-webhook', err);
-  }
-});
-
-// The regional benchmark table the Materials screen shows.
-app.get('/api/market/stats', verifyToken, async (req, res) => {
-  try {
-    const rows = await market.listRegionalStats(pool, {
-      materialCode: market.normalizeMaterialCode(req.query.materialCode),
-      regionZone: market.normalizeRegionZone(req.query.regionZone),
-      limit: req.query.limit
-    });
-    res.json(rows);
-  } catch (err) {
-    serverError(res, req.method + ' ' + req.path, err);
-  }
-});
-
-// The latest individual submissions, each labelled with the source it came from.
-app.get('/api/market/prices', verifyToken, async (req, res) => {
-  try {
-    const rows = await market.listRecentPrices(pool, {
-      materialCode: market.normalizeMaterialCode(req.query.materialCode),
-      regionZone: market.normalizeRegionZone(req.query.regionZone),
-      limit: req.query.limit
-    });
-    res.json(rows);
-  } catch (err) {
-    serverError(res, req.method + ' ' + req.path, err);
-  }
-});
-
-// One benchmark, already adjusted for the payment terms the buyer agreed. This is what the
-// "Auto-Fill Live Market Rate" button on Risk & fraud reads.
-app.get('/api/market/benchmark', verifyToken, async (req, res) => {
-  try {
-    const result = await market.benchmarkFor(pool, {
-      materialCode: req.query.materialCode,
-      regionZone: req.query.regionZone,
-      paymentTerms: req.query.paymentTerms
-    });
-    if (!result.ok) {
-      return res.status(404).json({ ...result, error: result.error || 'No benchmark available' });
-    }
-    res.json(result);
-  } catch (err) {
-    serverError(res, req.method + ' ' + req.path, err);
-  }
-});
-
-// The zones and materials the engine knows, so the browser does not keep its own copy.
-app.get('/api/market/catalog', verifyToken, (req, res) => {
-  res.json({
-    regions: Object.entries(market.REGION_ZONES).map(([code, meta]) => ({ code, label: meta.label, city: meta.city })),
-    // The Amharic and Afaan Oromo labels travel with the catalog so the material dropdown on
-    // Risk & fraud (the same six lines the KoboToolbox form collects) reads trilingually.
-    materials: Object.entries(market.MATERIAL_CODES).map(([code, meta]) => ({
-      code, label: meta.label, labelAm: meta.labelAm, labelOm: meta.labelOm, unit: meta.unit
-    })),
-    paymentTerms: Object.values(market.PAYMENT_TERMS),
-    sources: [
-      { code: 'KOBO', label: 'Verified Supplier', detail: 'Quote captured in the field with supplier, phone and GPS' },
-      { code: 'WEB_SCRAPE', label: 'Conmart Index', detail: 'Daily warehouse listing used as a baseline' }
-    ],
-    rollingWindowDays: market.ROLLING_WINDOW_DAYS
-  });
-});
-
-// Manual refresh of the Conmart index. Admin only, and always recorded: a price index that can
-// be refreshed silently is a price index that can be nudged.
-app.post('/api/admin/sync-market-prices', verifyToken, requireAdmin, async (req, res) => {
-  try {
-    const summary = await marketPricesScraper.syncMarketPrices(pool, { trigger: 'MANUAL' });
-    await audit.record(pool, {
-      action: AUDIT.MARKET_SYNC,
-      outcome: summary.status === 'FAILED' ? 'failure' : 'success',
-      userId: req.userId,
-      actorEmail: req.userEmail,
-      actorName: req.userName,
-      actorRole: req.userRole,
-      summary: `Conmart index refresh: ${summary.status}, ${summary.inserted} stored, ${summary.rejected.length} rejected`,
-      detail: { status: summary.status, inserted: summary.inserted, fetched: summary.fetched, rejected: summary.rejected.slice(0, 20), error: summary.error },
-      req
-    });
-    res.status(summary.status === 'FAILED' ? 502 : 200).json(summary);
-  } catch (err) {
-    serverError(res, 'POST /api/admin/sync-market-prices', err);
-  }
-});
+// Market-price routes are registered by market-prices.js when the module is created near
+// the top of this file: POST /api/kobo-price-webhook, GET /api/market/price-stats,
+// GET /api/market/verified-suppliers and POST /api/admin/sync-market-prices.
 
 // Get materials by category, optionally filtered by a search term that may be typed in English,
 // Amharic or Afaan Oromo. The two extra names are optional columns, so a material somebody added
@@ -3499,27 +3346,17 @@ async function runAuditRetention({ now = new Date() } = {}) {
 // total: a market table that does not exist yet must not make the whole health check fail.
 async function marketHealth() {
   try {
-    const sync = await market.lastSync(pool);
     const counts = await pool.query(
-      `SELECT source_type, count(*)::int AS rows, max(submitted_at) AS latest
-         FROM supplier_daily_prices GROUP BY source_type ORDER BY source_type`
+      `SELECT source, count(*)::int AS rows, max(observed_at) AS latest
+         FROM supplier_daily_prices GROUP BY source ORDER BY source`
     );
     return {
-      koboConfigured: Boolean(String(process.env.KOBO_WEBHOOK_SECRET || '').trim()),
-      scrapeEnabled: String(process.env.CONMART_SCRAPE_ENABLED || '').toLowerCase() === 'true',
-      scrapeUrl: process.env.CONMART_URL || 'https://conmaret.com',
-      schedule: '0 3 * * * UTC (06:00 EAT)',
+      koboConfigured: Boolean(String(process.env.KOBO_PRICE_WEBHOOK_SECRET || '').trim()),
+      scrapeEnabled: Boolean(String(process.env.CONMART_URL || '').trim()),
+      scrapeUrl: process.env.CONMART_URL || null,
+      schedule: '0 6 * * * Africa/Addis_Ababa',
       sources: counts.rows,
-      lastSync: sync ? {
-        status: sync.status,
-        trigger: sync.trigger_source,
-        startedAt: sync.started_at,
-        finishedAt: sync.finished_at,
-        rowsFetched: sync.rows_fetched,
-        rowsInserted: sync.rows_inserted,
-        rowsRejected: sync.rows_rejected,
-        error: sync.error
-      } : null
+      lastSync: null
     };
   } catch (err) {
     return { error: 'market price tables are not available yet', lastSync: null };
@@ -3751,6 +3588,10 @@ app.listen(PORT, () => {
     .then(() => console.log('✅ GIS workspaces ready (saved map state and layers)'))
     .catch(err => console.error('⚠️ Could not prepare the GIS workspace tables:', err.message));
 
+  cadDrawingsModule.ensureCadDrawingsSchema()
+    .then(() => console.log('✅ CAD drawings table ready (2D drawings, DXF import/export)'))
+    .catch(err => console.error('⚠️ Could not prepare the CAD drawings table:', err.message));
+
   bimConvertModule.ensureConversionSchema()
     .then(() => console.log('✅ IFC conversion table ready (large models for the Digital Twin)'))
     .catch(err => console.error('⚠️ Could not prepare the IFC conversion table:', err.message));
@@ -3761,17 +3602,11 @@ app.listen(PORT, () => {
     .catch(err => console.error('⚠️ Could not prepare the machinery catalog:', err.message));
 
   // The market price engine: tables plus the weighted v_regional_price_stats view, then the daily
-  // Conmart sync if it is switched on. The scheduler runs in-process so a single service does the
-  // job without a separate cron container; a redeploy simply starts a new one.
-  market.ensureMarketSchema(pool)
-    .then(() => console.log('✅ Market price engine ready (supplier_daily_prices, v_regional_price_stats)'))
-    .then(() => {
-      if (String(process.env.CONMART_SCRAPE_ENABLED || '').toLowerCase() === 'true') {
-        marketPricesScraper.startSchedule(pool);
-        console.log('🗓️  Conmart index sync scheduled for 03:00 UTC (06:00 EAT) daily');
-      }
-    })
-    .catch(err => console.error('⚠️ Could not prepare the market price engine:', err.message));
+  // Conmart sync when CONMART_URL is set. The scheduler runs in-process so a single service does
+  // the job without a separate cron container; a redeploy simply starts a new one. A failure
+  // logs the real error and stack; the helper does not pretend the engine is ready.
+  startMarketEngine({ market, pool })
+    .catch(err => console.error('❌ Market price engine failed to initialize:', err));
 });
 
 module.exports = app;

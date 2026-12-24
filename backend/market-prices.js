@@ -11,6 +11,13 @@ const priceNumber = value => {
   return Number.isFinite(parsed) ? parsed : NaN;
 };
 
+// Payment terms widen the ceiling an invoice is judged against. A 30-day supplier credit
+// costs more than cash in Ethiopia, so the markup is allowed instead of scored as overcharge.
+const PAYMENT_TERMS = Object.freeze({
+  CASH: Object.freeze({ id: 'cash', label: 'Cash', tolerancePct: 0 }),
+  CREDIT30: Object.freeze({ id: 'credit30', label: '30-day supplier credit', tolerancePct: 10 })
+});
+
 function recordsFromKobo(body) {
   const records = Array.isArray(body) ? body : Array.isArray(body.submissions) ? body.submissions : [body];
   return records.map((record) => {
@@ -43,7 +50,7 @@ function recordsFromKobo(body) {
   });
 }
 
-function createMarketPricesModule({ app, pool, verifyToken, requireAdmin, audit, serverError }) {
+function createMarketPricesModule({ app, pool, verifyToken, requireAdmin, audit, serverError, koboLimiter = null }) {
   const reportError = serverError || ((res, where, err) => {
     console.error(`${where} failed:`, err.message || err);
     if (!res.headersSent) res.status(500).json({ error: 'The market-price operation failed.' });
@@ -138,7 +145,7 @@ function createMarketPricesModule({ app, pool, verifyToken, requireAdmin, audit,
     );
   }
 
-  app.post('/api/kobo-price-webhook', asyncHandler(async (req, res) => {
+  app.post('/api/kobo-price-webhook', ...(koboLimiter ? [koboLimiter] : []), asyncHandler(async (req, res) => {
     const secret = text(process.env.KOBO_PRICE_WEBHOOK_SECRET);
     if (!secret) return res.status(503).json({ error: 'Kobo price webhook is not configured.' });
     const supplied = text(req.get('x-kobo-secret'));
@@ -248,6 +255,9 @@ function createMarketPricesModule({ app, pool, verifyToken, requireAdmin, audit,
   }));
 
   app.post('/api/admin/sync-market-prices', verifyToken, requireAdmin, asyncHandler(async (req, res) => {
+    if (!text(process.env.CONMART_URL)) {
+      return res.status(503).json({ error: 'Conmart price sync is not configured. Set CONMART_URL on the server.' });
+    }
     const result = await syncConmart();
     if (audit && audit.record) {
       await audit.record(pool, {
@@ -272,8 +282,9 @@ function createMarketPricesModule({ app, pool, verifyToken, requireAdmin, audit,
     }, { timezone: 'Africa/Addis_Ababa' });
   }
 
-  return { ensureMarketSchema, scheduleSync, syncConmart };
+  return { ensureMarketSchema, scheduleSync, syncConmart, PAYMENT_TERMS, recordsFromKobo };
 }
 
 module.exports = createMarketPricesModule;
 module.exports.recordsFromKobo = recordsFromKobo;
+module.exports.PAYMENT_TERMS = PAYMENT_TERMS;
